@@ -70,7 +70,15 @@ const connectDB = async () => {
     }
     console.error("--------------------------------------");
 
-    // Avoid forwarding driver messages that may contain connection details.
+    // Log the original driver error safely for deployment diagnostics.
+    const safeMessage = String(error?.message || "Unknown error")
+      .replace(/mongodb(?:\+srv)?:\/\/[^\s"'`]+/gi, "[REDACTED_MONGODB_URI]")
+      .replace(/(password|passwd|pwd)=([^&\s]+)/gi, "$1=[REDACTED]");
+
+    console.error(`Original error name: ${error?.name || "Unknown"}`);
+    console.error(`Original error code: ${error?.code ?? "None"}`);
+    console.error(`Original error message: ${safeMessage}`);
+
     const safeError = new Error(`MongoDB ${category} failure`);
     safeError.code = error?.code;
     safeError.name = error?.name || "MongoConnectionError";
