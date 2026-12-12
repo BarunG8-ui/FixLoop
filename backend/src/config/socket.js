@@ -4,13 +4,14 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const Role = require("../models/Role");
 const Department = require("../models/Department");
+const { getAllowedOrigins } = require("./cors");
 
 let io;
 
 const initializeSocket = (server) => {
   io = new Server(server, {
     cors: {
-      origin: process.env.CLIENT_URL || "http://localhost:5173",
+      origin: getAllowedOrigins(),
       methods: ["GET", "POST"],
       credentials: true,
     },

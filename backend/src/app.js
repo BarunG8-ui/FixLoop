@@ -6,6 +6,7 @@ const morgan = require("morgan");
 const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
 const { createRateLimiter, AUTH_RATE_LIMITED_ROUTES } = require("./middleware/rateLimit");
+const { getAllowedOrigins } = require("./config/cors");
 
 const { auditActivity } = require("./middleware/audit.middleware");
 
@@ -72,7 +73,7 @@ app.use(helmet());
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: getAllowedOrigins(),
     credentials: true,
     methods: [
       "GET",

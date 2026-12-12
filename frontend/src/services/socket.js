@@ -1,8 +1,23 @@
 
 import { io } from "socket.io-client";
 
-const SOCKET_URL =
-  import.meta.env.VITE_SOCKET_URL || "http://localhost:5001";
+const resolveSocketUrl = () => {
+  const explicit = import.meta.env.VITE_SOCKET_URL?.trim();
+  if (explicit) return explicit.replace(/\/+$/, "");
+
+  const apiUrl = import.meta.env.VITE_API_URL?.trim();
+  if (apiUrl) {
+    try {
+      return new URL(apiUrl).origin;
+    } catch {
+      return apiUrl.replace(/\/api\/?$/i, "").replace(/\/+$/, "");
+    }
+  }
+
+  return "http://localhost:5001";
+};
+
+const SOCKET_URL = resolveSocketUrl();
 
 let socket = null;
 let activeToken = null;
