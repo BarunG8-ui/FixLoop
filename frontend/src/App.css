@@ -1,0 +1,114 @@
+
+/* =========================================
+   FIXLOOP — APPLICATION STYLES
+========================================= */
+
+/* APP LOADING */
+
+.app-loading {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  background: #f5f7fb;
+  color: #172033;
+  text-align: center;
+}
+
+.app-loading h3,
+.app-loading h2,
+.app-loading p {
+  margin: 0;
+}
+
+.app-loading p {
+  color: #64748b;
+}
+
+.app-loading a {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.loading-spinner {
+  width: 38px;
+  height: 38px;
+  border: 4px solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: fixloop-spin 0.8s linear infinite;
+}
+
+@keyframes fixloop-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================
+   SHARED ADMIN LAYOUT
+========================================= */
+
+.admin-layout {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: 100%;
+  min-height: 100vh;
+  background: #f4f7fb;
+  overflow-x: hidden;
+}
+
+.admin-layout > .admin-sidebar {
+  flex: 0 0 260px;
+  width: 260px;
+  min-width: 260px;
+  height: 100vh;
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+}
+
+.admin-layout > .admin-main {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+/* Prevent content overflow */
+
+.admin-main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* =========================================
+   RESPONSIVE ADMIN LAYOUT
+========================================= */
+
+@media (max-width: 768px) {
+  .admin-layout > .admin-sidebar {
+    flex: 0 0 220px;
+    width: 220px;
+    min-width: 220px;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-layout > .admin-sidebar {
+    flex: 0 0 190px;
+    width: 190px;
+    min-width: 190px;
+  }
+}

@@ -1,0 +1,66 @@
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+:root {
+  font-family: "Inter", sans-serif;
+  color: #172033;
+  background: #f5f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100%;
+  width: 100%;
+}
+
+body {
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.account-setup-page { min-height:100vh; display:grid; place-items:center; padding:24px; background:#f2f6f3; color:#20352c; font-family:inherit; }
+.account-setup-card { width:min(460px,100%); box-sizing:border-box; padding:34px; border:1px solid #dce5df; border-radius:12px; background:#fff; box-shadow:0 12px 38px rgba(24,53,41,.08); }
+.account-setup-brand { display:flex; align-items:center; gap:11px; margin-bottom:36px; color:#153e32; }
+.account-setup-brand > span { width:39px; height:39px; display:grid; place-items:center; border-radius:9px; background:#17634f; color:white; font-size:21px; font-weight:750; }
+.account-setup-brand strong,.account-setup-brand small { display:block; }
+.account-setup-brand small { margin-top:4px; color:#708279; font-size:9px; letter-spacing:1px; }
+.account-setup-eyebrow { color:#527367; font-size:10px; font-weight:750; letter-spacing:1px; }
+.account-setup-card h1 { margin:8px 0; color:#173b31; font-size:27px; }
+.account-setup-card > p:not(.account-setup-eyebrow) { color:#69786f; font-size:14px; line-height:1.55; }
+.account-setup-card form { display:grid; gap:9px; margin-top:25px; }
+.account-setup-card label { margin-top:9px; color:#344d43; font-size:12px; font-weight:650; }
+.account-setup-card input { height:44px; box-sizing:border-box; padding:0 12px; border:1px solid #d5dfd9; border-radius:7px; font:inherit; }
+.account-setup-card select { height:44px; box-sizing:border-box; padding:0 12px; border:1px solid #d5dfd9; border-radius:7px; background:#fff; color:inherit; font:inherit; }
+.registration-card { width:min(560px,100%); max-height:calc(100vh - 48px); overflow:auto; }
+.registration-card form { grid-template-columns:1fr 1fr; column-gap:14px; }
+.registration-card form label, .registration-card form input, .registration-card form select, .registration-card form small, .registration-card form button, .registration-card form .account-setup-alert { grid-column:span 2; }
+.registration-card form label:nth-of-type(1), .registration-card form label:nth-of-type(2) { grid-column:span 1; }
+.account-setup-card form small { color:#738179; font-size:11px; }
+.account-setup-card form > button { height:44px; margin-top:10px; border:0; border-radius:7px; background:#17634f; color:#fff; font-weight:650; cursor:pointer; }
+.account-setup-card form > button:disabled { opacity:.6; cursor:not-allowed; }
+.account-setup-alert { padding:11px; border-radius:6px; font-size:12px; line-height:1.5; }
+.account-setup-alert.error { background:#fff0ef; color:#a4352d; }
+.account-setup-alert.success { background:#edf7f0; color:#24633d; }
+.account-setup-back { display:inline-block; margin-top:22px; color:#17634f; font-size:13px; text-decoration:none; }

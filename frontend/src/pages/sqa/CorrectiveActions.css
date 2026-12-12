@@ -1,0 +1,193 @@
+
+.corrective-actions-page {
+  animation: ca-fade-in 0.25s ease;
+}
+
+@keyframes ca-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ca-stats-grid {
+  margin-top: 5px;
+}
+
+.ca-toolbar {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ca-toolbar input {
+  min-width: 230px;
+  flex: 1;
+}
+
+.ca-toolbar select {
+  min-width: 150px;
+  cursor: pointer;
+}
+
+.ca-table {
+  min-width: 1100px;
+}
+
+.ca-table th,
+.ca-table td {
+  white-space: normal;
+}
+
+.ca-table td:first-child {
+  min-width: 190px;
+  max-width: 230px;
+}
+
+.ca-table td:nth-child(2) {
+  min-width: 240px;
+  max-width: 330px;
+}
+
+.ca-action-cell {
+  color: #46516a;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ca-missing-action {
+  display: inline-block;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #fff5df;
+  color: #9a650d;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ca-overdue {
+  color: #b42332;
+  font-weight: 750;
+}
+
+.ca-overdue-label {
+  display: block;
+  margin-top: 5px;
+  color: #b42332;
+  font-size: 10px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.ca-completion-panel {
+  margin-top: 22px;
+}
+
+.ca-completion-panel .qa-panel-heading > strong {
+  color: #26334e;
+  font-size: 24px;
+}
+
+.ca-completion-track {
+  width: 100%;
+  height: 10px;
+  margin: 15px 0 10px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #edf0f5;
+}
+
+.ca-completion-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #4f5fce;
+  transition: width 0.3s ease;
+}
+
+.ca-completion-panel > small {
+  color: #8790a3;
+  font-size: 12px;
+}
+
+.ca-modal {
+  max-width: 650px;
+}
+
+.ca-modal .qa-audit-form {
+  gap: 16px;
+}
+
+.ca-modal .qa-audit-form textarea {
+  min-height: 120px;
+}
+
+.ca-character-count {
+  color: #929aab;
+  font-size: 11px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.ca-form-note {
+  padding: 12px 14px;
+  border: 1px solid #e1e6f8;
+  border-radius: 8px;
+  background: #f5f7ff;
+  color: #536078;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ca-access-denied {
+  max-width: 650px;
+  margin: 60px auto;
+  padding: 35px;
+  border: 1px solid #e9ebf2;
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 3px 12px rgba(25, 35, 70, 0.035);
+}
+
+.ca-access-denied h2 {
+  margin: 0 0 10px;
+  color: #26334e;
+  font-size: 21px;
+}
+
+.ca-access-denied p {
+  margin: 0;
+  color: #788196;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .ca-toolbar input {
+    flex-basis: 100%;
+  }
+
+  .ca-toolbar select {
+    flex: 1;
+  }
+}
+
+@media (max-width: 650px) {
+  .ca-toolbar select {
+    width: 100%;
+  }
+
+  .ca-modal {
+    padding: 19px;
+  }
+
+  .ca-access-denied {
+    margin: 30px 10px;
+    padding: 25px 18px;
+  }
+}

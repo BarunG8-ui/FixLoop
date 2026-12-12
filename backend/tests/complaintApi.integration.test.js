@@ -1,0 +1,115 @@
+// Real MongoDB complaint API checks. Opt in with COMPLAINT_INTEGRATION=1.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
+const crypto = require("node:crypto");
+
+test("complaint API enforces student ownership and validates submissions", { skip: process.env.COMPLAINT_INTEGRATION !== "1" }, async () => {
+  require("dotenv").config();
+  assert.ok(process.env.MONGODB_URI, "MONGODB_URI must be set");
+  const secret = process.env.JWT_SECRET;
+  assert.ok(secret, "JWT_SECRET must be set");
+  const User = require("../src/models/User");
+  const Complaint = require("../src/models/Complaint");
+  const Role = require("../src/models/Role");
+  const AuditLog = require("../src/models/AuditLog");
+  const { addWorkingDays } = require("../src/services/complaintConfiguration.service");
+  const { runComplaintSlaSweep } = require("../src/services/complaintSla.service");
+  const app = require("../src/app");
+  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+  const server = app.listen(0, "127.0.0.1");
+  const ids = [];
+  const createdComplaints = [];
+  const createdRoles = [];
+  const tag = `complaint_it_${crypto.randomBytes(6).toString("hex")}`;
+  const origin = await new Promise(resolve => server.once("listening", () => resolve(`http://127.0.0.1:${server.address().port}`)));
+  const studentRole = await Role.findOne({ name: "student", isActive: true });
+  assert.ok(studentRole, "active student role required");
+  assert.ok(await Role.exists({ name: "anti_ragging_council", isActive: true }), "active Anti Ragging Council role required");
+  const makeStudent = async suffix => {
+    const user = await User.create({ firstName: "Complaint", lastName: suffix, email: `${tag}_${suffix}@example.invalid`, password: "Integration-test-only-42!", roles: ["student"], accountStatus: "active" });
+    ids.push(user._id);
+    return user;
+  };
+  const owner = await makeStudent("owner");
+  const other = await makeStudent("other");
+  const councilRole = await Role.create({ name: `${tag}_council`, label: "Isolated Anti Ragging Integration Role", isSystem: false, isActive: true, permissions: ["complaints:anti_ragging"] });
+  createdRoles.push(councilRole._id);
+  const council = await User.create({ firstName: "Test", lastName: "Council", email: `${tag}_council@example.invalid`, password: "Integration-test-only-42!", roles: ["anti_ragging_council", councilRole.name], accountStatus: "active" });
+  ids.push(council._id);
+  const token = user => jwt.sign({ roles: user.roles, tokenVersion: user.tokenVersion ?? 0 }, secret, { subject: user._id.toString(), expiresIn: "10m", issuer: "fixloop-api", audience: "fixloop-client", algorithm: "HS256" });
+  const call = (path, user, method = "GET", body, idempotencyKey) => fetch(`${origin}${path}`, { method, headers: { ...(user ? { authorization: `Bearer ${token(user)}` } : {}), ...(body ? { "content-type": "application/json" } : {}), ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  try {
+    let response = await call("/api/complaints", null);
+    assert.equal(response.status, 401);
+    const idempotencyKey = `${tag}_submit_1`;
+    response = await call("/api/complaints", owner, "POST", { title: "Integration complaint", description: "An isolated complaint record for authorization checks.", category: "academic", priority: "medium" }, idempotencyKey);
+    assert.equal(response.status, 201);
+    const record = (await response.json()).data.complaint;
+    createdComplaints.push(record._id);
+    assert.match(record.complaintNumber, /^FL-/);
+    response = await call("/api/complaints", owner, "POST", { title: "Integration complaint", description: "An isolated complaint record for authorization checks.", category: "academic", priority: "medium" }, idempotencyKey);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).data.complaint._id, record._id, "retries with the same idempotency key must not create duplicates");
+    const second = await (await call("/api/complaints", owner, "POST", { title: "Integration complaint two", description: "Second isolated record verifies unique references.", category: "academic", priority: "low" })).json();
+    createdComplaints.push(second.data.complaint._id);
+    assert.notEqual(record.complaintNumber, second.data.complaint.complaintNumber);
+    response = await call(`/api/complaints/${record._id}`, other);
+    assert.equal(response.status, 403);
+    response = await call("/api/complaints", owner);
+    assert.equal((await response.json()).data.complaints.length, 2);
+    response = await call(`/api/complaints/${record._id}`, owner);
+    assert.equal(response.status, 200);
+    response = await call("/api/complaints/not-an-object-id", owner);
+    assert.equal(response.status, 400);
+    response = await call("/api/complaints", owner, "POST", { title: "x", description: "bad", category: "made_up" });
+    assert.equal(response.status, 400);
+    response = await call(`/api/complaints/${record._id}/reopen`, owner, "PATCH", { description: "try unauthorized reopen" });
+    assert.equal(response.status, 403);
+
+    response = await call("/api/complaints", owner, "POST", { title: "Confidential ragging case", description: "An isolated sensitive case for access-control checks.", category: "ragging", priority: "urgent" });
+    assert.equal(response.status, 201);
+    const ragging = (await response.json()).data.complaint;
+    createdComplaints.push(ragging._id);
+    assert.equal(ragging.workflow, "anti_ragging");
+    assert.equal(ragging.dueAt, null, "anti-ragging uses its separate urgent workflow, not the ordinary SLA");
+    response = await call(`/api/complaints/${ragging._id}`, other);
+    assert.equal(response.status, 403);
+    response = await call(`/api/complaints/${ragging._id}/assign`, council, "PATCH", { assignedTo: council._id });
+    assert.equal(response.status, 200);
+    response = await call(`/api/complaints/${ragging._id}/remarks`, council, "POST", { description: "Confidential investigation note" });
+    assert.equal(response.status, 201);
+    response = await call(`/api/complaints/${ragging._id}`, owner);
+    assert.deepEqual((await response.json()).data.complaint.internalRemarks, [], "internal remarks must not be returned to complainants");
+    response = await call(`/api/complaints/${ragging._id}`, council);
+    assert.equal((await response.json()).data.complaint.internalRemarks.length, 1);
+    response = await call(`/api/complaints/${ragging._id}/status`, council, "PATCH", { status: "under_review", description: "Complainant-visible investigation update" });
+    assert.equal(response.status, 200);
+    response = await call(`/api/complaints/${ragging._id}`, owner);
+    assert.ok((await response.json()).data.complaint.history.some(entry => entry.description === "Complainant-visible investigation update"));
+
+    const now = new Date();
+    const upcomingDueAt = addWorkingDays(now, 1);
+    const reminderRecord = await Complaint.create({ title: "SLA reminder test", description: "Isolated record for reminder processing checks.", category: "academic", submittedBy: owner._id, status: "submitted", dueAt: upcomingDueAt });
+    createdComplaints.push(reminderRecord._id);
+    const slaPolicy = { enabled: true, reminderLeadDays: 1, escalationAfterDays: 0, holidays: [] };
+    const reminderResult = await runComplaintSlaSweep(now, { complaintIds: [reminderRecord._id], policyOverride: slaPolicy });
+    assert.equal(reminderResult.reminders, 1);
+    assert.ok((await Complaint.findById(reminderRecord._id)).reminderSentAt);
+
+    const overdueRecord = await Complaint.create({ title: "SLA escalation test", description: "Isolated record for escalation processing checks.", category: "academic", submittedBy: owner._id, status: "submitted", dueAt: new Date(now.getTime() - 86400000) });
+    createdComplaints.push(overdueRecord._id);
+    const escalationResult = await runComplaintSlaSweep(now, { complaintIds: [overdueRecord._id], policyOverride: { ...slaPolicy, reminderLeadDays: 3 } });
+    assert.equal(escalationResult.escalations, 1);
+    assert.ok((await Complaint.findById(overdueRecord._id)).escalatedAt);
+  } finally {
+    await new Promise(resolve => setTimeout(resolve, 250));
+    if (ids.length) await AuditLog.deleteMany({ "actor.userId": { $in: ids } });
+    if (createdComplaints.length) await Complaint.deleteMany({ _id: { $in: createdComplaints } });
+    if (ids.length) await User.deleteMany({ _id: { $in: ids } });
+    if (createdRoles.length) await Role.deleteMany({ _id: { $in: createdRoles } });
+    await new Promise(resolve => server.close(resolve));
+    await mongoose.disconnect();
+  }
+});

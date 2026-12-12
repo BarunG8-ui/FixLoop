@@ -1,0 +1,142 @@
+
+const PERMISSIONS = {
+  DASHBOARD_READ: "dashboard:read",
+
+  USERS_READ: "users:read",
+  USERS_CREATE: "users:create",
+  USERS_UPDATE: "users:update",
+  USERS_DELETE: "users:delete",
+  USERS_MANAGE_ROLES: "users:manage_roles",
+
+  DEPARTMENTS_READ: "departments:read",
+  DEPARTMENTS_CREATE: "departments:create",
+  DEPARTMENTS_UPDATE: "departments:update",
+  DEPARTMENTS_DELETE: "departments:delete",
+
+  STAFF_READ: "staff:read",
+  STAFF_CREATE: "staff:create",
+  STAFF_UPDATE: "staff:update",
+  STAFF_DELETE: "staff:delete",
+
+  EVENTS_READ: "events:read",
+  EVENTS_CREATE: "events:create",
+  EVENTS_UPDATE: "events:update",
+  EVENTS_DELETE: "events:delete",
+  EVENTS_APPROVE: "events:approve",
+
+  COMPLAINTS_READ: "complaints:read",
+  COMPLAINTS_CREATE: "complaints:create",
+  COMPLAINTS_ASSIGN: "complaints:assign",
+  COMPLAINTS_RESOLVE: "complaints:resolve",
+  COMPLAINTS_OVERSIGHT: "complaints:oversight",
+  COMPLAINTS_DEPARTMENT_OVERSIGHT: "complaints:department_oversight",
+  COMPLAINTS_SENSITIVE_OVERSIGHT: "complaints:sensitive_oversight",
+  COMPLAINTS_CONFIGURE: "complaints:configure",
+  COMPLAINTS_ANALYTICS: "complaints:analytics",
+  COMPLAINTS_ANTI_RAGGING: "complaints:anti_ragging",
+
+  ANALYTICS_READ: "analytics:read",
+  AUDIT_LOGS_READ: "audit_logs:read",
+  SETTINGS_READ: "settings:read",
+  SETTINGS_UPDATE: "settings:update",
+  SQA_READ: "sqa:read",
+  SQA_AUDIT: "sqa:audit",
+  SQA_REPORTS: "sqa:reports",
+};
+
+const ALL_PERMISSIONS = Object.values(PERMISSIONS);
+
+const ROLE_PERMISSIONS = {
+  admin: ["*"],
+  sqa_officer: [PERMISSIONS.DASHBOARD_READ, PERMISSIONS.SQA_READ, PERMISSIONS.SQA_AUDIT, PERMISSIONS.SQA_REPORTS, PERMISSIONS.COMPLAINTS_ANALYTICS],
+
+  principal: [
+    PERMISSIONS.DASHBOARD_READ,
+    PERMISSIONS.USERS_READ,
+    PERMISSIONS.DEPARTMENTS_READ,
+    PERMISSIONS.STAFF_READ,
+    PERMISSIONS.EVENTS_READ,
+    PERMISSIONS.EVENTS_APPROVE,
+    PERMISSIONS.COMPLAINTS_READ,
+    PERMISSIONS.COMPLAINTS_ASSIGN,
+    PERMISSIONS.COMPLAINTS_RESOLVE,
+    PERMISSIONS.COMPLAINTS_OVERSIGHT,
+    PERMISSIONS.COMPLAINTS_CONFIGURE,
+    PERMISSIONS.COMPLAINTS_ANALYTICS,
+    PERMISSIONS.ANALYTICS_READ,
+  ],
+
+  department_head: [
+    PERMISSIONS.DASHBOARD_READ,
+    PERMISSIONS.USERS_READ,
+    PERMISSIONS.STAFF_READ,
+    PERMISSIONS.DEPARTMENTS_READ,
+    PERMISSIONS.EVENTS_READ,
+    PERMISSIONS.COMPLAINTS_READ,
+    PERMISSIONS.COMPLAINTS_DEPARTMENT_OVERSIGHT,
+    PERMISSIONS.COMPLAINTS_ANALYTICS,
+    PERMISSIONS.ANALYTICS_READ,
+  ],
+
+  teacher: [
+    PERMISSIONS.DASHBOARD_READ,
+    PERMISSIONS.EVENTS_READ,
+    PERMISSIONS.EVENTS_CREATE,
+    PERMISSIONS.COMPLAINTS_READ,
+    PERMISSIONS.COMPLAINTS_CREATE,
+  ],
+
+  staff: [
+    PERMISSIONS.DASHBOARD_READ,
+    PERMISSIONS.EVENTS_READ,
+    PERMISSIONS.COMPLAINTS_READ,
+    PERMISSIONS.COMPLAINTS_CREATE,
+  ],
+
+  student: [
+    PERMISSIONS.DASHBOARD_READ,
+    PERMISSIONS.EVENTS_READ,
+    PERMISSIONS.COMPLAINTS_READ,
+    PERMISSIONS.COMPLAINTS_CREATE,
+  ],
+
+  event_coordinator: [
+    PERMISSIONS.DASHBOARD_READ,
+    PERMISSIONS.EVENTS_READ,
+    PERMISSIONS.EVENTS_CREATE,
+    PERMISSIONS.EVENTS_UPDATE,
+    PERMISSIONS.EVENTS_DELETE,
+  ],
+
+  anti_ragging_council: [
+    PERMISSIONS.DASHBOARD_READ,
+    PERMISSIONS.COMPLAINTS_READ,
+    PERMISSIONS.COMPLAINTS_ASSIGN,
+    PERMISSIONS.COMPLAINTS_RESOLVE,
+    PERMISSIONS.COMPLAINTS_SENSITIVE_OVERSIGHT,
+    PERMISSIONS.COMPLAINTS_ANTI_RAGGING,
+  ],
+};
+
+const getUserPermissions = (roles = []) => {
+  const permissions = new Set();
+
+  for (const role of roles) {
+    const rolePermissions = ROLE_PERMISSIONS[role] || [];
+
+    for (const permission of rolePermissions) {
+      permissions.add(permission);
+    }
+  }
+
+  return permissions.has("*")
+    ? ["*"]
+    : [...permissions];
+};
+
+module.exports = {
+  PERMISSIONS,
+  ALL_PERMISSIONS,
+  ROLE_PERMISSIONS,
+  getUserPermissions,
+};

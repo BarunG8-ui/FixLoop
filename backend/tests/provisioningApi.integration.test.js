@@ -1,0 +1,86 @@
+// Real MongoDB/API checks. Opt in with PROVISIONING_INTEGRATION=1 and MONGODB_URI.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
+const Module = require("node:module");
+
+const enabled = process.env.PROVISIONING_INTEGRATION === "1";
+test("institutional invitation lifecycle and authorization", { skip: !enabled }, async () => {
+  require("dotenv").config();
+  assert.ok(process.env.MONGODB_URI, "MONGODB_URI must be set");
+  const secret = process.env.PROVISIONING_TEST_JWT_SECRET || crypto.randomBytes(48).toString("hex");
+  process.env.JWT_SECRET = secret;
+  process.env.CLIENT_URL = "http://localhost:5173";
+  const sent = [];
+  let failDelivery = false;
+  const oldLoad = Module._load;
+  Module._load = function (request, parent, isMain) {
+    if (request === "../services/email.service" && /controllers\/(adminUser|auth)\.controller\.js$/.test(parent?.filename || "")) return { sendInstitutionalEmail: async (mail) => { if (failDelivery) throw new Error("simulated delivery failure"); sent.push(mail); } };
+    return oldLoad.call(this, request, parent, isMain);
+  };
+  const Role = require("../src/models/Role");
+  const User = require("../src/models/User");
+  const AuditLog = require("../src/models/AuditLog");
+  const Department = require("../src/models/Department");
+  const app = require("../src/app");
+  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+  const server = app.listen(0, "127.0.0.1");
+  const users = [];
+  const logsBefore = await AuditLog.countDocuments();
+  const origin = await new Promise((resolve) => server.once("listening", () => resolve(`http://127.0.0.1:${server.address().port}`)));
+  const prefix = `provision_${crypto.randomBytes(6).toString("hex")}`;
+  const admin = await User.create({ firstName: "Provision", lastName: "Admin", email: `${prefix}@example.invalid`, password: "Provision-admin-only-Password-42!", roles: ["admin"], accountStatus: "active", emailVerified: true });
+  users.push(admin._id);
+  const student = await User.create({ firstName: "Provision", lastName: "Student", email: `${prefix}-student@example.invalid`, password: "Provision-student-Password-42!", roles: ["student"], accountStatus: "active" });
+  users.push(student._id);
+  const tokenFor = (user) => jwt.sign({ roles: user.roles, tokenVersion: user.tokenVersion || 0 }, secret, { subject: String(user._id), expiresIn: "10m", issuer: "fixloop-api", audience: "fixloop-client" });
+  const post = (path, body, user) => fetch(`${origin}${path}`, { method: "POST", headers: { "content-type": "application/json", ...(user ? { authorization: `Bearer ${tokenFor(user)}` } : {}) }, body: JSON.stringify(body) });
+  try {
+    assert.ok(await Role.findCanonicalAdmin(), "canonical Admin role must be seeded");
+    const studentRole = await Role.findOne({ name: "student", isActive: true });
+    assert.ok(studentRole, "student role must be active");
+    let response = await post("/api/admin/users/invitations", { firstName: "Invite", lastName: "Student", email: `${prefix}-invite@example.invalid`, role: "student" }, student);
+    assert.equal(response.status, 403, "non-admin cannot create invitations");
+    response = await post("/api/admin/users/invitations", { firstName: "Invite", lastName: "Student", email: `${prefix}-invite@example.invalid`, role: "student" }, admin);
+    assert.equal(response.status, 201);
+    let invited = await User.findOne({ email: `${prefix}-invite@example.invalid` }).select("+invitationTokenHash");
+    assert.equal(invited.accountStatus, "pending");
+    assert.ok(invited.invitationTokenHash);
+    assert.equal(JSON.stringify((await response.json())).includes(invited.invitationTokenHash), false, "token hash must not be returned");
+    users.push(invited._id);
+    const rawToken = new URL(sent.at(-1).actionUrl).searchParams.get("token");
+    response = await post("/api/admin/users/invitations", { firstName: "Duplicate", lastName: "Student", email: invited.email, role: "student" }, admin);
+    assert.equal(response.status, 409, "duplicate email must be rejected");
+    response = await post("/api/admin/users/invitations", { firstName: "Invalid", lastName: "Role", email: `${prefix}-bad@example.invalid`, role: "not_a_role" }, admin);
+    assert.equal(response.status, 400, "invalid role must be rejected");
+    const inactive = await Role.create({ name: `${prefix}_inactive`, label: "Inactive test", permissions: [], isActive: false });
+    response = await post("/api/admin/users/invitations", { firstName: "Inactive", lastName: "Role", email: `${prefix}-inactive@example.invalid`, role: inactive.name }, admin);
+    assert.equal(response.status, 400, "inactive role must be rejected");
+    await Role.deleteOne({ _id: inactive._id });
+    invited.invitationExpiresAt = new Date(Date.now() - 1000); await invited.save();
+    response = await post("/api/auth/accept-invitation", { token: rawToken, password: "NewInstitutionalPassword-42!", confirmPassword: "NewInstitutionalPassword-42!" });
+    assert.equal(response.status, 400, "expired invitation must fail");
+    invited.invitationExpiresAt = new Date(Date.now() + 3600000); await invited.save();
+    response = await post("/api/auth/accept-invitation", { token: rawToken, password: "NewInstitutionalPassword-42!", confirmPassword: "NewInstitutionalPassword-42!" });
+    assert.equal(response.status, 200, "valid invite should activate account");
+    invited = await User.findById(invited._id).select("+password +invitationTokenHash");
+    assert.equal(invited.accountStatus, "active");
+    assert.equal(invited.invitationTokenHash, undefined, "token is single use");
+    assert.equal(await invited.comparePassword("NewInstitutionalPassword-42!"), true, "password is stored as a bcrypt hash");
+    response = await post("/api/auth/accept-invitation", { token: rawToken, password: "AnotherInstitutionalPassword-42!", confirmPassword: "AnotherInstitutionalPassword-42!" });
+    assert.equal(response.status, 400, "invitation cannot be reused");
+    failDelivery = true;
+    response = await post("/api/admin/users/invitations", { firstName: "Delivery", lastName: "Failure", email: `${prefix}-failure@example.invalid`, role: "student" }, admin);
+    assert.equal(response.status, 500, "delivery failure is reported");
+    assert.equal(await User.exists({ email: `${prefix}-failure@example.invalid` }), null, "delivery failure cleans up pending account");
+    assert.ok(await AuditLog.countDocuments({ "actor.userId": admin._id, action: "INVITATION_CREATED" }) > 0, "administrative action is audited");
+    assert.ok(await AuditLog.countDocuments() >= logsBefore, "audit records remain available");
+  } finally {
+    Module._load = oldLoad;
+    if (users.length) await User.deleteMany({ _id: { $in: users } });
+    await new Promise((resolve) => server.close(resolve));
+    await mongoose.disconnect();
+  }
+});

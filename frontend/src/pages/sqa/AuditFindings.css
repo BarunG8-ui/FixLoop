@@ -1,0 +1,247 @@
+
+.audit-findings-page {
+  animation: af-fade-in 0.25s ease;
+}
+
+@keyframes af-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.af-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.af-stats-grid {
+  margin-top: 5px;
+}
+
+.af-toolbar {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.af-toolbar input {
+  min-width: 220px;
+}
+
+.af-toolbar select {
+  min-width: 145px;
+  cursor: pointer;
+}
+
+.af-table {
+  min-width: 1000px;
+}
+
+.af-table th,
+.af-table td {
+  white-space: normal;
+}
+
+.af-table td:first-child {
+  min-width: 220px;
+  max-width: 280px;
+}
+
+.af-table td:nth-child(2) {
+  min-width: 190px;
+  max-width: 240px;
+}
+
+.af-table td:nth-child(3),
+.af-table td:nth-child(4),
+.af-table td:nth-child(5) {
+  white-space: nowrap;
+}
+
+.af-severity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.af-severity-low {
+  background: #edf8f1;
+  color: #287849;
+}
+
+.af-severity-medium {
+  background: #edf2ff;
+  color: #435bb4;
+}
+
+.af-severity-high {
+  background: #fff4df;
+  color: #a76508;
+}
+
+.af-severity-critical {
+  background: #ffebed;
+  color: #b42332;
+}
+
+.af-status-select {
+  min-width: 145px;
+  max-width: 165px;
+  padding: 8px 10px;
+  border: 1px solid #e0e4ed;
+  border-radius: 8px;
+  background: #fff;
+  color: #34405a;
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+}
+
+.af-status-select:focus {
+  border-color: #6675d8;
+  box-shadow: 0 0 0 3px rgba(102, 117, 216, 0.1);
+}
+
+.af-status-open {
+  background: #fff0f0;
+  color: #b42332;
+}
+
+.af-status-in_progress {
+  background: #fff5df;
+  color: #a36a0a;
+}
+
+.af-status-resolved {
+  background: #e7f8ee;
+  color: #21834b;
+}
+
+.af-status-accepted_risk {
+  background: #edf0f7;
+  color: #59647c;
+}
+
+.af-edit-button {
+  border: 1px solid #dfe3f5;
+  border-radius: 7px;
+  padding: 7px 12px;
+  background: #f1f3ff;
+  color: #4f5fce;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.af-edit-button:hover:not(:disabled) {
+  background: #e4e8ff;
+  border-color: #c8cff5;
+}
+
+.af-edit-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.af-locked-note {
+  display: block;
+  margin-top: 5px;
+  color: #929aab;
+  font-size: 10px;
+}
+
+.af-modal {
+  max-width: 650px;
+}
+
+.af-modal .qa-audit-form {
+  gap: 15px;
+}
+
+.af-modal .qa-audit-form textarea {
+  min-height: 75px;
+}
+
+.af-access-denied {
+  max-width: 650px;
+  margin: 60px auto;
+  padding: 35px;
+  border: 1px solid #e9ebf2;
+  border-radius: 14px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 3px 12px rgba(25, 35, 70, 0.035);
+}
+
+.af-access-denied h2 {
+  margin: 0 0 10px;
+  color: #26334e;
+  font-size: 21px;
+}
+
+.af-access-denied p {
+  margin: 0;
+  color: #788196;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.af-table .qa-empty {
+  white-space: normal;
+}
+
+@media (max-width: 900px) {
+  .af-toolbar input {
+    flex-basis: 100%;
+  }
+
+  .af-toolbar select {
+    flex: 1;
+  }
+}
+
+@media (max-width: 650px) {
+  .af-header-actions {
+    width: 100%;
+  }
+
+  .af-header-actions button {
+    flex: 1;
+  }
+
+  .af-toolbar select {
+    width: 100%;
+  }
+
+  .af-modal {
+    padding: 19px;
+  }
+
+  .af-access-denied {
+    margin: 30px 10px;
+    padding: 25px 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .af-header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .af-header-actions button {
+    width: 100%;
+  }
+}

@@ -1,0 +1,155 @@
+
+.admin-sidebar {
+  width: 260px;
+  min-width: 260px;
+  height: 100vh;
+  background: #111827;
+  color: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 16px;
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
+}
+
+.admin-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 25px;
+  border-bottom: 1px solid #293345;
+}
+
+.admin-brand-logo {
+  width: 42px;
+  height: 42px;
+  background: #2563eb;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.admin-sidebar-brand h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.admin-sidebar-brand span,
+.admin-profile-info span {
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.admin-sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 8px;
+  border-bottom: 1px solid #293345;
+}
+
+.admin-avatar {
+  width: 36px;
+  height: 36px;
+  background: #374151;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.admin-profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  font-size: 13px;
+}
+
+.admin-online-dot {
+  width: 8px;
+  height: 8px;
+  background: #22c55e;
+  border-radius: 50%;
+}
+
+.admin-navigation {
+  flex: 1;
+  overflow-y: auto;
+  padding-top: 20px;
+}
+
+.admin-nav-section {
+  margin-bottom: 25px;
+}
+
+.admin-nav-heading {
+  color: #6b7280;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  padding: 0 10px;
+}
+
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  margin: 4px 0;
+  color: #cbd5e1;
+  text-decoration: none;
+  border-radius: 8px;
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.admin-nav-link span {
+  flex: 1;
+}
+
+.admin-nav-link:hover {
+  background: #253248;
+  color: white;
+}
+
+.admin-nav-link.active {
+  background: #2563eb;
+  color: white;
+}
+
+.admin-sidebar-footer {
+  border-top: 1px solid #293345;
+  padding-top: 15px;
+}
+
+.admin-logout-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px;
+  color: #fca5a5;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.admin-change-password-link { display:flex; align-items:center; gap:12px; width:100%; box-sizing:border-box; padding:11px; border-radius:8px; color:#d1d5db; text-decoration:none; font-size:13px; }
+.admin-change-password-link:hover { background:#293345; color:#fff; }
+
+.admin-logout-button:hover {
+  background: #293345;
+  border-radius: 8px;
+}
+
+.admin-sidebar-footer p {
+  color: #6b7280;
+  font-size: 10px;
+  text-align: center;
+  margin-top: 15px;
+}
