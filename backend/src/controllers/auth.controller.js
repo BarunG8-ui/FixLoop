@@ -9,6 +9,7 @@ const Department = require("../models/Department");
 const Course = require("../models/Course");
 const { sendInstitutionalEmail } = require("../services/email.service");
 const { isEmailVerificationRequired } = require("../config/authPolicy");
+const { getPrimaryClientUrl } = require("../config/cors");
 
 const digestToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
@@ -224,7 +225,7 @@ const registerUser = async (req, res, next) => {
       });
     }
 
-    const clientUrl = process.env.CLIENT_URL;
+    const clientUrl = getPrimaryClientUrl();
     const requireVerification = isEmailVerificationRequired(settings?.registration?.requireEmailVerification);
 
     if (requireVerification && !clientUrl) {
@@ -829,7 +830,7 @@ const requestPasswordReset = async (req, res, next) => {
 
         AuditLog.create({ actor: { userId: null, name: "Unauthenticated password reset request", email: "", roles: [] }, action: "PASSWORD_RESET_REQUESTED", resource: "auth", resourceId: String(user._id), description: "Password reset link requested", request: { method: req.method, path: req.originalUrl.split("?")[0], ip: req.ip || "", userAgent: req.get("user-agent") || "" }, statusCode: 202 }).catch(() => {});
 
-        const base = process.env.CLIENT_URL;
+        const base = getPrimaryClientUrl();
 
         if (base) {
           try {
@@ -964,7 +965,7 @@ const resendVerificationEmail = async (req, res, next) => {
     if (!email) return res.status(400).json({ success: false, message: "Provide a valid email address" });
     const user = await User.findOne({ email, roles: "student", emailVerified: false, accountStatus: { $in: ["active", "pending"] } });
     if (user) {
-      const base = process.env.CLIENT_URL;
+      const base = getPrimaryClientUrl();
       if (!base) return res.status(503).json({ success: false, message: "Email verification is not configured" });
       const token = crypto.randomBytes(32).toString("base64url");
       user.emailVerificationTokenHash = digestToken(token);
@@ -1028,7 +1029,7 @@ const requestEmailChange = async (req, res, next) => {
       });
     }
 
-    const clientUrl = process.env.CLIENT_URL;
+    const clientUrl = getPrimaryClientUrl();
 
     if (!clientUrl) {
       return res.status(503).json({

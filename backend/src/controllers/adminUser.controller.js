@@ -6,6 +6,7 @@ const Department = require("../models/Department");
 const AuditLog = require("../models/AuditLog");
 const crypto = require("node:crypto");
 const { sendInstitutionalEmail } = require("../services/email.service");
+const { getPrimaryClientUrl } = require("../config/cors");
 
 const hashToken = (value) => crypto.createHash("sha256").update(value).digest("hex");
 const actorData = (user) => ({ userId: user._id, name: `${user.firstName} ${user.lastName}`.trim(), email: user.email, roles: user.roles });
@@ -129,7 +130,7 @@ const createInvitation = async (req, res, next) => {
     if (institutionalId && await User.exists({ institutionalId: institutionalId.trim() })) return res.status(409).json({ success: false, message: "Institutional ID is already assigned" });
     const token = crypto.randomBytes(32).toString("base64url");
     createdUser = await User.create({ firstName: firstName.trim(), lastName: lastName.trim(), email: normalizedEmail, institutionalId: institutionalId?.trim() || undefined, phone: phone?.trim() || undefined, roles: [targetRole.name], department: dept?._id || null, accountStatus: "pending", emailVerified: false, password: crypto.randomBytes(48).toString("base64url"), invitationTokenHash: hashToken(token), invitationExpiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000) });
-    const base = process.env.CLIENT_URL;
+    const base = getPrimaryClientUrl();
     if (!base) throw new Error("CLIENT_URL is not configured for invitation links");
     await writeAudit(req, "INVITATION_CREATED", createdUser, `Invitation created for ${createdUser.email} with role ${targetRole.name}`);
     await sendInstitutionalEmail({ to: createdUser.email, subject: "Your FixLoop institutional account invitation", title: "Complete your institutional account", message: `Hello ${createdUser.firstName}, you have been invited to FixLoop as ${targetRole.name.replaceAll("_", " ")}. This invitation expires in 72 hours.`, actionUrl: `${base.replace(/\/$/, "")}/accept-invitation?token=${encodeURIComponent(token)}`, actionLabel: "Accept invitation" });
@@ -153,7 +154,7 @@ const resendInvitation = async (req, res, next) => {
     user.invitationExpiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
     await user.save();
     try {
-      const base = process.env.CLIENT_URL;
+      const base = getPrimaryClientUrl();
       if (!base) throw new Error("CLIENT_URL is not configured");
       await sendInstitutionalEmail({ to: user.email, subject: "Your FixLoop invitation has been renewed", title: "Your invitation is ready", message: "Use this link within 72 hours to finish setting up your account.", actionUrl: `${base.replace(/\/$/, "")}/accept-invitation?token=${encodeURIComponent(token)}`, actionLabel: "Accept invitation" });
     } catch (error) {
@@ -169,7 +170,7 @@ const sendPasswordReset = async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.userId)) return res.status(400).json({ success: false, message: "Invalid user ID" });
     const user = await User.findById(req.params.userId);
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
-    const base = process.env.CLIENT_URL;
+    const base = getPrimaryClientUrl();
     if (!base) return res.status(503).json({ success: false, message: "Password reset email is not configured" });
     const token = crypto.randomBytes(32).toString("base64url");
     user.passwordResetTokenHash = hashToken(token);
@@ -192,7 +193,7 @@ const resendStudentVerification = async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.userId)) return res.status(400).json({ success: false, message: "Invalid user ID" });
     const user = await User.findOne({ _id: req.params.userId, roles: "student", emailVerified: false, accountStatus: { $in: ["active", "pending"] } });
     if (!user) return res.status(404).json({ success: false, message: "Unverified student account not found" });
-    const base = process.env.CLIENT_URL;
+    const base = getPrimaryClientUrl();
     if (!base) return res.status(503).json({ success: false, message: "Email verification is not configured" });
     const token = crypto.randomBytes(32).toString("base64url");
     user.emailVerificationTokenHash = hashToken(token);
